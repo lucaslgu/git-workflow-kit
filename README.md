@@ -29,9 +29,9 @@ Brazilian Portuguese follow the VS Code display language.
 | Create Example Configuration | Write a starter `.git-workflow.yml` to the selected repository and open it. Keep an existing file. |
 | Copy Pull Request Draft | Copy the edited draft that is active in the editor. |
 
-The review covers committed changes on the selected branch. The Output
-channel records the exact commits used and indicates when uncommitted changes
-are outside that comparison. Findings with a reliable position appear in
+The review covers committed changes on the selected branch. The draft includes
+the compared commits and findings. The Output channel indicates when
+uncommitted changes are outside that comparison. Findings with a reliable position appear in
 **Problems**. The Output channel also lists findings with no matching editor
 location, for example a removed file or a locally edited line.
 

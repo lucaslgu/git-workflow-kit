@@ -8,6 +8,9 @@ export interface Labels {
   summary: string;
   summaryHint: string;
   noChanges: string;
+  preflight: string;
+  comparedBase: string;
+  analyzedHead: string;
   branchMismatch: (branch: string, pattern: string) => string;
 }
 
@@ -17,6 +20,9 @@ export const english: Labels = {
   summary: "Summary",
   summaryHint: "Describe why this change is needed.",
   noChanges: "The selected comparison has no changes.",
+  preflight: "Preflight",
+  comparedBase: "Compared base",
+  analyzedHead: "Analyzed HEAD",
   branchMismatch: (branch, pattern) => `Branch ${branch} does not match ${pattern}.`,
 };
 
@@ -81,6 +87,7 @@ const backtick = String.fromCharCode(96);
 
 export function draftPr(input: {
   title: string; branch: string; base: string; changes: Change[]; checklist: string[]; template?: string;
+  preflight?: { baseSha: string; headSha: string; findings: Finding[] };
 }, labels: Labels): string {
   const template = input.template ?? `## ${labels.summary}\n\n${labels.summaryHint}`;
   const token = unknownToken(template, prTokens);
@@ -96,5 +103,17 @@ export function draftPr(input: {
   ];
   if (!template.includes("{changes}")) chunks.push(`## ${labels.changes}\n\n${changes}`);
   if (checklist && !template.includes("{checklist}")) chunks.push(`## ${labels.checklist}\n\n${checklist}`);
+  if (input.preflight) {
+    const { baseSha, headSha, findings } = input.preflight;
+    const details = [
+      `- ${labels.comparedBase}: ${oneLine(input.base)} (${backtick}${baseSha}${backtick})`,
+      `- ${labels.analyzedHead}: ${backtick}${headSha}${backtick}`,
+    ];
+    for (const finding of findings) {
+      const file = finding.evidence && oneLine(finding.evidence.path).replaceAll(backtick, "'");
+      details.push(`- [${finding.severity}] ${finding.id}: ${oneLine(finding.message)}${file ? ` (${backtick}${file}${backtick})` : ""}`);
+    }
+    chunks.push(`## ${labels.preflight}\n\n${details.join("\n")}`);
+  }
   return chunks.filter(Boolean).join("\n\n") + "\n";
 }

@@ -162,6 +162,7 @@ export function activate(context: vscode.ExtensionContext): void {
           const content = draftPr({
             title, branch: snapshot.branch ?? snapshot.headSha, base,
             changes: snapshot.changes, checklist, template: template || undefined,
+            preflight: { baseSha: snapshot.baseSha, headSha: snapshot.headSha, findings },
           }, labels);
           const document = await vscode.workspace.openTextDocument({ language: "markdown", content });
           if (job.signal.aborted) return;

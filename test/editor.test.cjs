@@ -131,6 +131,9 @@ rules:
   const draft = mock.vscode.window.activeTextEditor.document;
   assert.match(draft.text, /^# fix: Update example/);
   assert.match(draft.text, /- \[ \] Verify the change\./);
+  assert.match(draft.text, /Compared base: main \(\x60basesha\x60\)/);
+  assert.match(draft.text, /Analyzed HEAD: \x60headsha\x60/);
+  assert.match(draft.text, /\[warning\] docs: Update the docs\. \(\x60src\/example\.txt\x60\)/);
   draft.text += '\nMy edited description.';
   await mock.commands.get('gitWorkflowKit.copyPrDraft')();
   assert.equal(mock.copies.at(-1), draft.text);

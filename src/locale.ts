@@ -106,6 +106,9 @@ const ptLabels: Labels = {
   changes: "Mudanças",
   checklist: "Checklist de revisão",
   noChanges: "A comparação selecionada não tem mudanças.",
+  preflight: "Validação do PR",
+  comparedBase: "Base comparada",
+  analyzedHead: "HEAD analisado",
   branchMismatch: (branch, pattern) => `A branch ${branch} não atende ao padrão ${pattern}.`,
 };
 

@@ -18,6 +18,9 @@ exports.run = async () => {
     assert.equal(draft?.languageId, 'markdown');
     assert.match(draft.getText(), /^# fix: validate customer identifier/);
     assert.match(draft.getText(), /- \[ \] Describe the rollback plan\./);
+    assert.match(draft.getText(), /Compared base: main \(\x60[a-f0-9]{40}\x60\)/);
+    assert.match(draft.getText(), /Analyzed HEAD: \x60[a-f0-9]{40}\x60/);
+    assert.match(draft.getText(), /\[warning\] api-docs: Document the customer API contract\./);
     const route = vscode.Uri.file(resolve(folder.uri.fsPath, 'src/api/customers.ts'));
     const findings = vscode.languages.getDiagnostics(route).filter(issue => issue.source === 'Git Workflow Kit');
     assert.equal(findings.length, 1);
