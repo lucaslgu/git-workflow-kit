@@ -9,3 +9,5 @@ out/
 .env
 .env.*
 !.env.example
+dist/
+release/

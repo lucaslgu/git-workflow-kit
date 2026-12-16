@@ -9,7 +9,7 @@ exports.run = async () => {
   try {
     const item = vscode.extensions.getExtension('lucaslgu.git-workflow-kit');
     assert.ok(item, 'VSIX must be installed in the isolated profile');
-    assert.equal(item.packageJSON.version, '0.1.0');
+    assert.equal(item.packageJSON.version, require('../../package.json').version);
     const folder = vscode.workspace.workspaceFolders?.[0];
     assert.ok(folder, 'A Git demo workspace must be open');
     await item.activate();

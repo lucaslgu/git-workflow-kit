@@ -1,53 +1,66 @@
 # Git Workflow Kit
 
-Prepare a pull request in VS Code using the Git repository and its own rules.
-Review what changed, resolve findings and edit the resulting Markdown draft.
-Everything runs locally.
+Prepare a pull request in VS Code. Review branch changes against repository
+rules, fix the findings, and draft the PR description in Markdown.
 
-## Try the VSIX
+[Guia em português](docs/guia-de-teste.md) · [Changelog](CHANGELOG.md) ·
+[Contributing](CONTRIBUTING.md)
 
-1. In VS Code, open the Command Palette and run **Extensions: Install from
-   VSIX**. Select the package provided for this build.
-2. Open the Git repository you want to review. Use a branch with committed
-   changes and a local base branch or remote-tracking ref.
-3. Run **Git Workflow Kit: Prepare Pull Request** or select the checklist icon
-   in **Source Control**. Choose a local base when prompted.
-4. Review **Problems** and **Output → Git Workflow Kit**. Edit the draft and
-   use **Copy Pull Request Draft** to copy the current editor text.
+![Pull Request Review in Source Control alongside the Markdown draft and the Problems panel](docs/revisao-de-pr.png)
 
-The Portuguese command is **Git Workflow Kit: Preparar PR**. English and
-Brazilian Portuguese follow the VS Code display language.
+## Get started
 
-## Commands
+Use VS Code desktop 1.90 or newer, Git on PATH, and a trusted Git workspace.
 
-| Command | Result |
-| --- | --- |
-| Prepare Pull Request | Compare the merge base with the branch's current commit. Show findings and open an editable Markdown document. |
-| Prepare Pull Request with a Different Base | Pick a local branch, remote-tracking ref, tag or commit for this review. |
-| Prepare Commit | Compose a message and open a preview. Copy it or explicitly fill the selected repository's Source Control input. |
-| Suggest Branch Name | Choose a type, enter a summary and copy a validated branch name. |
-| Create Example Configuration | Write a starter `.git-workflow.yml` to the selected repository and open it. Keep an existing file. |
-| Copy Pull Request Draft | Copy the edited draft that is active in the editor. |
+1. Search **Git Workflow Kit** in VS Code **Extensions**. For a release file,
+   run **Extensions: Install from VSIX** and select the downloaded package.
+2. Open a repository with at least one commit. Run **Git Workflow Kit: Prepare
+   Pull Request** from the Command Palette or the **Source Control** toolbar.
+3. Choose a local base if prompted. Inspect **Pull Request Review** for the
+   branch, base, finding count, checklist, and draft.
+4. Open **Problems** to jump to a finding with a verified source location.
+   Check **Output → Git Workflow Kit** for findings without one.
+5. Edit the Markdown draft. With it open, run **Copy Pull Request Draft**.
 
-The review covers committed changes on the selected branch. The draft includes
-the compared commits and findings. The Output channel indicates when
-uncommitted changes are outside that comparison. Findings with a reliable position appear in
-**Problems**. The Output channel also lists findings with no matching editor
-location, for example a removed file or a locally edited line.
+In Brazilian Portuguese, use **Git Workflow Kit: Preparar PR**. The interface
+follows the VS Code display language.
 
-## Configure a repository
+### Try the demo
 
-Create `.git-workflow.yml` in the repository root with **Create Example
-Configuration**. The extension also works with its built-in defaults.
+With Node.js 24 and Git available, run this from a checkout of the source
+repository. Give the script a path to a new directory.
+
+```sh
+node examples/create-demo.cjs ../git-workflow-kit-demo
+code ../git-workflow-kit-demo
+```
+
+Run **Prepare Pull Request** from the demo's `fix/customer-api` branch. Base
+`main` produces an API documentation warning in `src/api/customers.ts` at line
+2 and an unchecked rollback item in the PR draft. The demo uses local commits.
+
+## Review a finding with your assistant
+
+Open **Quick Fix** on a Git Workflow Kit diagnostic and choose **Review Prompt
+in Chat**, or select its row in **Pull Request Review**. The integrated VS Code
+Chat receives an editable draft with the rule, message, and relative path.
+Review the text and send it yourself. Save any existing text in the current
+Chat input before choosing the action.
+
+Use **Copy AI Prompt** for assistants with their own panels. The extension
+copies the prompt if the integrated Chat command is missing or fails. If Chat
+opens a setup screen, use **Copy AI Prompt** from the diagnostic.
+
+![API documentation diagnostic on the changed line, with Quick Fix available in the editor and Problems](docs/prompt-de-ia.png)
+
+## Configure the rules
+
+Run **Create Example Configuration** or add `.git-workflow.yml` to the repo
+root. Without a configuration file, the extension opens a draft using defaults.
 
 ```yaml
 version: 1
 base: main
-branch:
-  pattern: '^(feat|fix|docs|chore)/[a-z0-9-]+$'
-  template: '{type}/{slug}'
-commit:
-  template: '{header}{bodyBlock}{ticketBlock}'
 rules:
   - id: api-docs
     kind: requireAnyChangedPath
@@ -61,55 +74,51 @@ rules:
     text: 'Describe the rollback plan.'
 ```
 
-- Omit `base` to use the locally known default branch of a configured remote,
-  or choose a ref on demand. Comparisons use existing refs and objects.
-- Use repository-relative patterns with forward slashes. `*`, `**`, `?`
-  and character classes match paths. Renames can trigger a rule from either
-  path. A deleted file cannot fulfill a required change.
-- Optional branch tokens are `{type}`, `{slug}` and `{ticket}`.
-  Commit templates can use `{header}`, `{type}`, `{summary}`, `{scope}`,
-  `{body}`, `{ticket}`, `{bodyBlock}` and `{ticketBlock}`.
-- Set `pullRequest.template` to a repository-relative Markdown file. It can
-  contain `{title}`, `{branch}`, `{base}`, `{changes}` and
-  `{checklist}`. A template can also be plain Markdown.
+Use the [complete configuration example](examples/git-workflow.yml) with the
+[sample PR template](examples/pull-request-template.md). Save the template as
+`docs/pull-request-template.md` when using the example as written. See the
+[configuration reference](docs/configuration.md) for placeholders and matching.
 
-## Preview scope
+### Automate in VS Code
 
-The first VSIX implements local branch and commit assistants, PR preflight
-and a Markdown draft. Hook troubleshooting, CI reports and backport planning
-are planned for later versions.
+Enable `gitWorkflowKit.autoRefresh` in workspace settings and run **Prepare Pull
+Request** once. The extension refreshes findings when the branch or commit
+changes. It leaves the editor in place. Choose **Generate PR draft** for a
+fresh copy after a refresh.
 
-Requirements are VS Code desktop 1.90 or newer, Git available on PATH and a
-trusted local workspace. The extension leaves stage, commit, fetch and push
-in the native Git workflow. An unavailable Git input box falls back to copy.
+Use the [workspace settings example](examples/vscode/settings.json) and the
+[optional keyboard shortcut](examples/vscode/keybindings.json). Copy the setting
+into `.vscode/settings.json` and add the shortcut to your user keybindings.
 
-## Development
+## Commands
 
-Use Node.js 20 or 22+ and run `npm ci`, `npm test`, and
-`npm run package:vsix`. Run `node examples/create-demo.cjs <new-folder>`
-to prepare a local repository that triggers one finding and one review item.
-The demo requires no remotes or Git credentials.
+| Command | Action |
+| --- | --- |
+| **Prepare Pull Request** | Compare the merge base with the current commit, show findings, and open a Markdown draft. |
+| **Prepare Pull Request with a Different Base** | Select a local branch, remote-tracking ref, tag, or commit for this review. |
+| **Prepare Commit** | Preview a commit message, then copy it or fill the selected repository's Source Control input. |
+| **Suggest Branch Name** | Generate and validate a branch name from a type and a summary. |
+| **Create Example Configuration** | Create a starter configuration when the repository has none. |
+| **Copy Pull Request Draft** | Copy the Markdown draft currently open in the editor. |
+
+## Git behavior and privacy
+
+Preflight reads committed branch changes. Review the base, HEAD, and merge
+base in **Output → Git Workflow Kit**. Staged and unstaged edits stay outside
+that comparison. Base selection uses local refs. Fetch, stage, commit, push,
+and PR creation stay with your normal Git workflow.
+
+The extension processes findings locally and adds no telemetry. Chat handoff
+places text in the input for your review. Sending it is a separate action in
+your assistant. See the [Git workflow guide](docs/git-workflow.md) for local
+comparison and troubleshooting commands.
+
+## Development and releases
+
+Run `npm ci --ignore-scripts`, `npm test`, and `npm run package:vsix` with
+Node.js 24. Open the repository in VS Code and press **F5** to launch the
+Extension Development Host. See [contributing](CONTRIBUTING.md) and the
+[release procedure](docs/releasing.md).
 
 Parts of the Source Control integration and Git runner are adapted from the
-MIT-licensed Git ProLinter by Lucas Ribeiro. See `LICENSE`.
-
-## Review findings and ask your assistant
-
-Open **Source Control → Pull Request Review** after preparing a pull request.
-The view shows the source branch, base, changed file count, findings and
-checklist. Select the summary to open **Problems** or the draft row to open
-the editable Markdown.
-
-Select a finding in **Pull Request Review** or choose **Review Prompt in
-Chat** from its Quick Fix menu. In the integrated VS Code Chat, the rule,
-finding text and repository-relative file appear as a draft. Review the
-text and send it yourself. The action fills the current chat input, so
-save or send an existing draft first.
-
-Choose **Copy AI Prompt** to use a separate assistant panel. The extension
-also copies the prompt if the integrated Chat command is missing or fails.
-If the integrated view opens a setup screen, use the copy action.
-
-Enable **Git Workflow Kit: Auto Refresh** to update findings in the background
-after committing or switching branches. Run **Prepare Pull Request** once to
-choose the base. Select **Generate PR draft** for a new draft after a refresh.
+MIT-licensed Git ProLinter by Lucas Ribeiro. The project uses the [MIT license](LICENSE).

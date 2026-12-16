@@ -2,7 +2,7 @@
   "name": "git-workflow-kit",
   "displayName": "Git Workflow Kit",
   "description": "%extension.description%",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "lucaslgu",
   "license": "MIT",
   "engines": {
@@ -113,7 +113,7 @@
     "build": "tsc -p .",
     "test": "npm run build && node --test test/core.test.cjs test/git.test.cjs test/editor.test.cjs",
     "vscode:prepublish": "npm run build",
-    "package:vsix": "vsce package --allow-missing-repository"
+    "package:vsix": "vsce package"
   },
   "dependencies": {
     "minimatch": "^11.0.13",
@@ -122,12 +122,20 @@
   "devDependencies": {
     "@types/node": "^20.19.0",
     "@types/vscode": "~1.90.0",
-    "@vscode/vsce": "^3.6.0",
+    "@vscode/vsce": "4.1.1",
     "typescript": "^5.9.3"
   },
   "icon": "media/icon.png",
   "galleryBanner": {
     "color": "#14223B",
     "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lucaslgu/git-workflow-kit.git"
+  },
+  "homepage": "https://github.com/lucaslgu/git-workflow-kit#readme",
+  "bugs": {
+    "url": "https://github.com/lucaslgu/git-workflow-kit/issues"
   }
 }

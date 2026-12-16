@@ -18,6 +18,7 @@ async function fixture(t) {
   run('config', 'user.name', 'Test User');
   run('config', 'user.email', 'example@example.invalid');
   run('config', 'commit.gpgsign', 'false');
+  run('config', 'core.autocrlf', 'false');
   return { root, run };
 }
 
@@ -46,7 +47,7 @@ test('preflight evaluates merge-base to pinned HEAD and excludes partial staging
   await writeFile(join(root, 'staged.txt'), 'index\n');
   run('add', 'staged.txt');
   await writeFile(join(root, 'staged.txt'), 'index and local\n');
-  assert.equal(await git.repoRoot(join(root, 'src')), root);
+  assert.equal(realpathSync(await git.repoRoot(join(root, 'src'))), root);
   assert.equal(await git.defaultBase(root, 'fix/review'), 'origin/main');
   const snapshot = await git.readReview(root, 'main');
   assert.equal(snapshot.baseSha, base);
@@ -84,6 +85,6 @@ test('template reads reject path traversal and a symlink out of the repository',
   assert.equal(await readRepoText(root, 'template.md'), '# local');
   assert.equal(await readRepoText(root, 'missing.md'), undefined);
   await assert.rejects(readRepoText(root, '../private.md'), /relative path/);
-  await symlink(tmpdir(), join(root, 'external'), 'dir');
+  await symlink(realpathSync(tmpdir()), join(root, 'external'), process.platform === 'win32' ? 'junction' : 'dir');
   await assert.rejects(readRepoText(root, 'external'), /outside/);
 });

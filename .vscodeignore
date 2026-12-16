@@ -7,3 +7,7 @@ test/**
 examples/**
 tsconfig.json
 package-lock.json
+.github/**
+.vscode/**
+scripts/**
+CONTRIBUTING.md

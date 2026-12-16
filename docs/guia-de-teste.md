@@ -1,31 +1,51 @@
-# Git Workflow Kit 0.2.0
+# Git Workflow Kit
 
-## Preparar o PR
+## Instalar e preparar o primeiro PR
 
-1. Instale o VSIX com **Extensions: Install from VSIX** na Paleta de Comandos.
-2. Abra a demonstração na branch `fix/customer-api` e execute **Git Workflow
-   Kit: Preparar PR**.
-3. Em **Source Control → Revisão de PR**, confira a base `main`, os dois
-   arquivos, o aviso da API e a tarefa de rollback.
-4. Abra **Problemas** e selecione o aviso em `src/api/customers.ts`, linha 2.
-   No rascunho, confira os commits comparados e o checklist.
+1. Abra **Extensões** e procure **Git Workflow Kit**. Para um arquivo local,
+   execute **Extensions: Install from VSIX** e selecione o pacote.
+2. Abra um repositório Git confiável no VS Code desktop. Para usar a
+   demonstração, rode este comando do diretório do código-fonte, com Node.js
+   24 e Git disponíveis.
 
-![VS Code com a revisão do PR, o rascunho e o painel Problemas](revisao-de-pr.png)
+   ```sh
+   node examples/create-demo.cjs ../git-workflow-kit-demo
+   code ../git-workflow-kit-demo
+   ```
 
-## Copiar um prompt para o assistente
+3. Na branch `fix/customer-api`, execute **Git Workflow Kit: Preparar PR**.
+   O exemplo compara com `main`.
+4. Em **Source Control → Revisão de PR**, confira os dois arquivos alterados,
+   o aviso da API e a tarefa de rollback.
+5. Abra **Problemas**. O aviso aponta para `src/api/customers.ts`, linha 2.
+   No rascunho Markdown, confira os commits comparados e o checklist.
 
-1. Abra **Correção Rápida** no aviso ou selecione o aviso em **Revisão de PR**.
-2. Use **Copiar prompt para IA**. O texto inclui a regra, o aviso e o caminho.
-3. Cole o texto no chat do assistente que você usa, revise e envie pelo chat.
-   **Abrir Chat** aparece quando o VS Code oferece o comando correspondente.
+![Revisão de PR, rascunho Markdown e Problemas no VS Code](revisao-de-pr.png)
 
-![Aviso na linha 2 de customers.ts com a lâmpada de Correção Rápida](prompt-de-ia.png)
+## Revisar o prompt no Chat
 
-## Testar a atualização automática
+Abra **Correção Rápida** sobre o aviso ou selecione o aviso em **Revisão de
+PR**. Use **Revisar prompt no Chat** para preencher o campo do Chat integrado
+com a regra, o aviso e o caminho. Revise o texto e envie quando quiser.
+Guarde um rascunho anterior antes de usar a ação, pois ela preenche o campo
+atual.
 
-1. Ative **Git Workflow Kit: Auto Refresh** nas configurações do workspace.
-2. Execute **Preparar PR** uma vez para definir a base.
+Use **Copiar prompt para IA** para colar o texto em assistentes com painel
+próprio. A ação de revisão cai para a área de transferência se o comando do
+Chat estiver ausente ou falhar.
+
+![Aviso em customers.ts com opção de Correção Rápida no editor e no painel Problemas](prompt-de-ia.png)
+
+## Automatizar a atualização
+
+1. Adicione a [configuração de Auto Refresh](../examples/vscode/settings.json)
+   às configurações do workspace.
+2. Execute **Preparar PR** uma vez para escolher a base.
 3. Em uma cópia da demonstração, atualize `docs/api/customers.md` e faça um
-   commit local.
-4. Abra **Revisão de PR**. O aviso de documentação deve desaparecer. A tarefa
-   de rollback continua no checklist. Gere um novo rascunho para revisá-lo.
+   commit local. O aviso de documentação desaparece na próxima atualização.
+   A tarefa de rollback continua no checklist.
+4. Selecione **Gerar rascunho do PR** para abrir a versão atualizada.
+
+Use o [atalho opcional](../examples/vscode/keybindings.json) nas suas
+configurações de teclado. Veja também o [exemplo completo de regras](../examples/git-workflow.yml),
+o [guia de Git](git-workflow.md) e o [changelog](../CHANGELOG.md).

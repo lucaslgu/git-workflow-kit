@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Git Workflow Kit: build",
+      "type": "npm",
+      "script": "build",
+      "group": "build",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Git Workflow Kit: test",
+      "type": "npm",
+      "script": "test",
+      "group": "test",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Git Workflow Kit: package VSIX",
+      "type": "npm",
+      "script": "package:vsix",
+      "problemMatcher": "$tsc"
+    }
+  ]
+}

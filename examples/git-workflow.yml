@@ -1,0 +1,20 @@
+version: 1
+base: main
+branch:
+  pattern: '^(feat|fix|docs|chore)/[a-z0-9-]+$'
+  template: '{type}/{slug}'
+commit:
+  template: '{header}{bodyBlock}{ticketBlock}'
+pullRequest:
+  template: 'docs/pull-request-template.md'
+rules:
+  - id: api-docs
+    kind: requireAnyChangedPath
+    whenChanged: ['src/api/**']
+    requireChanged: ['docs/api/**', 'openapi.yml']
+    severity: warning
+    message: 'Update the API documentation.'
+  - id: migration-rollback
+    kind: checklist
+    whenChanged: ['db/migrations/**']
+    text: 'Describe the rollback plan.'
