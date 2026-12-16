@@ -2,7 +2,7 @@
   "name": "git-workflow-kit",
   "displayName": "Git Workflow Kit",
   "description": "%extension.description%",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "lucaslgu",
   "license": "MIT",
   "engines": {
@@ -81,6 +81,32 @@
           "group": "gitWorkflowKit@2"
         }
       ]
+    },
+    "views": {
+      "scm": [
+        {
+          "id": "gitWorkflowKit.review",
+          "name": "%view.review%",
+          "visibility": "visible"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "gitWorkflowKit.review",
+        "contents": "%view.welcome%"
+      }
+    ],
+    "configuration": {
+      "title": "Git Workflow Kit",
+      "properties": {
+        "gitWorkflowKit.autoRefresh": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "%config.autoRefresh%"
+        }
+      }
     }
   },
   "scripts": {
@@ -98,5 +124,10 @@
     "@types/vscode": "~1.90.0",
     "@vscode/vsce": "^3.6.0",
     "typescript": "^5.9.3"
+  },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#14223B",
+    "theme": "dark"
   }
 }

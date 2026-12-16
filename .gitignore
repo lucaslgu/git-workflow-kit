@@ -3,3 +3,9 @@ out/
 *.vsix
 .vscode-test/
 *.tsbuildinfo
+
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example

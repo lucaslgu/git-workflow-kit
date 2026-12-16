@@ -92,3 +92,19 @@ The demo requires no remotes or Git credentials.
 
 Parts of the Source Control integration and Git runner are adapted from the
 MIT-licensed Git ProLinter by Lucas Ribeiro. See `LICENSE`.
+
+## Review findings and ask your assistant
+
+Open **Source Control → Pull Request Review** after preparing a pull request.
+The view shows the source branch, base, changed file count, findings and
+checklist. Select the summary to open **Problems** or the draft row to open
+the editable Markdown.
+
+Choose **Copy AI Prompt** from the warning's Quick Fix menu, or select the
+finding in the review view. Paste the prompt into your assistant in VS Code
+and review it before sending. The extension copies the rule, finding text and
+repository-relative file. It offers to open the built-in Chat when available.
+
+Enable **Git Workflow Kit: Auto Refresh** to update findings in the background
+after committing or switching branches. Run **Prepare Pull Request** once to
+choose the base. Select **Generate PR draft** for a new draft after a refresh.

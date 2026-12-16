@@ -5,6 +5,7 @@ import { repoRoot } from "./git";
 interface GitRepository {
   rootUri: vscode.Uri;
   inputBox: { value: string };
+  state?: { HEAD?: { name?: string; commit?: string }; onDidChange: vscode.Event<void> };
 }
 
 interface GitApi { repositories: GitRepository[] }
@@ -67,4 +68,18 @@ export async function chooseRepository(context: unknown, placeholder: string): P
 export async function commitInput(root: string): Promise<GitRepository["inputBox"] | undefined> {
   const api = await gitApi(true);
   return api?.repositories.find(repo => key(repo.rootUri.fsPath) === key(root))?.inputBox;
+}
+
+export async function watchRepositoryHead(root: string, refresh: () => void): Promise<vscode.Disposable | undefined> {
+  const api = await gitApi(true);
+  const state = api?.repositories.find(repo => key(repo.rootUri.fsPath) === key(root))?.state;
+  if (!state) return undefined;
+  const head = () => `${state.HEAD?.name ?? ""}:${state.HEAD?.commit ?? ""}`;
+  let previous = head();
+  return state.onDidChange(() => {
+    const current = head();
+    if (current === previous) return;
+    previous = current;
+    refresh();
+  });
 }

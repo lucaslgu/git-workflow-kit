@@ -5,5 +5,8 @@
   "command.prepareCommit": "Preparar Commit",
   "command.suggestBranch": "Sugerir Nome de Branch",
   "command.createConfig": "Criar Configuração de Exemplo",
-  "command.copyPrDraft": "Copiar Rascunho do PR"
+  "command.copyPrDraft": "Copiar Rascunho do PR",
+  "view.review": "Revisão de PR",
+  "view.welcome": "Compare a branch com a base do PR.\n[Preparar PR](command:gitWorkflowKit.preparePr)",
+  "config.autoRefresh": "Atualiza os avisos e o painel após mudanças na referência HEAD. Execute Preparar PR uma vez para ativar a análise no repositório."
 }

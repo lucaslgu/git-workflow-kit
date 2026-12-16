@@ -19,6 +19,7 @@ function editor(roots) {
   const copies = [];
   const output = [];
   const documents = new Map();
+  const providers = {};
   const picks = [];
   const inputs = [];
   const confirmations = [];
@@ -27,23 +28,30 @@ function editor(roots) {
   const disposables = () => ({ dispose() {} });
   const vscode = {
     Uri,
+    EventEmitter: class { event = () => ({ dispose() {} }); fire() {} dispose() {} },
+    TreeItem: class { constructor(label) { this.label = label; } },
+    ThemeIcon: class { constructor(id) { this.id = id; } },
+    CodeAction: class { constructor(title, kind) { Object.assign(this, { title, kind }); } },
+    CodeActionKind: { QuickFix: 'quickfix' },
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
     Range: class { constructor(line, col) { this.start = { line, character: col }; } },
     Diagnostic: class { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } },
     ProgressLocation: { Notification: 15 },
     env: { language: 'en', clipboard: { writeText: async value => copies.push(value) } },
     extensions: { getExtension: () => ({ isActive: true, exports: { getAPI: () => ({ repositories: repos }) } }) },
-    languages: { createDiagnosticCollection: () => ({
+    languages: { registerCodeActionsProvider(_selector, provider) { providers.code = provider; return disposables(); }, createDiagnosticCollection: () => ({
       ...disposables(),
       set: (uri, values) => problems.set(uri.fsPath, values),
       delete: uri => problems.delete(uri.fsPath),
     }) },
     commands: {
+      getCommands: async () => [],
       registerCommand(id, action) { commands.set(id, action); return disposables(); },
       executeCommand: async (id, ...args) => commands.get(id)(...args),
     },
     workspace: {
       isTrusted: true,
+      asRelativePath: () => "src/example.txt",
       workspaceFolders: roots.map(root => ({ uri: Uri.file(root) })),
       onDidCloseTextDocument: disposables,
       onDidChangeTextDocument: disposables,
@@ -60,6 +68,7 @@ function editor(roots) {
       },
     },
     window: {
+      registerTreeDataProvider(_id, provider) { providers.tree = provider; return disposables(); },
       async showQuickPick(items) {
         const index = picks.shift();
         return index === undefined ? undefined : items[index];
@@ -81,7 +90,7 @@ function editor(roots) {
   } finally {
     Module._load = load;
   }
-  return { commands, problems, messages, documents, output, copies, picks, inputs, confirmations, repos, vscode };
+  return { commands, problems, messages, documents, output, copies, picks, inputs, confirmations, repos, vscode, providers };
 }
 
 async function rootsFor(t) {
@@ -125,6 +134,17 @@ rules:
   await mock.commands.get('gitWorkflowKit.preparePr')({ rootUri: Uri.file(root) });
   const problems = mock.problems.get(file);
   assert.equal(problems[0].code, 'docs');
+  const actions = mock.providers.code.provideCodeActions(await mock.vscode.workspace.openTextDocument(Uri.file(file)), undefined, {
+    diagnostics: [problems[0], { source: 'TypeScript', message: 'unrelated issue' }],
+  });
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].title, 'Copy AI Prompt');
+  await mock.commands.get(actions[0].command.command)(...actions[0].command.arguments);
+  assert.match(mock.copies.at(-1), /Rule: docs/);
+  assert.match(mock.copies.at(-1), /File: "src\/example.txt"/);
+  assert.doesNotMatch(mock.copies.at(-1), /old\nnew|unrelated issue/);
+  assert.ok(mock.providers.tree.getChildren().some(item => item.label === '1 findings · 1 checklist items'));
+
   assert.deepEqual(problems[0].range.start, { line: 1, character: 0 });
   assert.ok(mock.output.some(line => line.includes('HEAD: headsha')));
   assert.ok(mock.output.some(line => line.includes('Local uncommitted changes')));
@@ -170,4 +190,32 @@ test('commit preview respects multi-root selection and confirmation; branch and 
   await writeFile(file, 'version: 1\n# keep my settings\n');
   await mock.commands.get('gitWorkflowKit.createConfig')(Uri.file(roots[1]));
   assert.equal(await readFile(file, 'utf8'), 'version: 1\n# keep my settings\n');
+});
+
+test('Git HEAD watcher ignores status-only updates and refreshes on commit and branch changes', async t => {
+  const [root] = await rootsFor(t);
+  const mock = editor([root]);
+  let listener;
+  let disposed = false;
+  const state = {
+    HEAD: { name: 'fix/review', commit: 'first' },
+    onDidChange(callback) {
+      listener = callback;
+      return { dispose: () => { disposed = true; } };
+    },
+  };
+  mock.repos[0].state = state;
+  const { watchRepositoryHead } = require('../out/scm.js');
+  let refreshes = 0;
+  const watch = await watchRepositoryHead(root, () => refreshes++);
+  listener();
+  assert.equal(refreshes, 0);
+  state.HEAD.commit = 'second';
+  listener();
+  assert.equal(refreshes, 1);
+  state.HEAD.name = 'main';
+  listener();
+  assert.equal(refreshes, 2);
+  watch.dispose();
+  assert.equal(disposed, true);
 });

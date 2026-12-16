@@ -5,5 +5,8 @@
   "command.prepareCommit": "Prepare Commit",
   "command.suggestBranch": "Suggest Branch Name",
   "command.createConfig": "Create Example Configuration",
-  "command.copyPrDraft": "Copy Pull Request Draft"
+  "command.copyPrDraft": "Copy Pull Request Draft",
+  "view.review": "Pull Request Review",
+  "view.welcome": "Compare your branch with the pull request base.\n[Prepare Pull Request](command:gitWorkflowKit.preparePr)",
+  "config.autoRefresh": "Refresh findings and the review view after HEAD changes. Run Prepare Pull Request once to start watching a repository."
 }

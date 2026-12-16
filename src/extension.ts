@@ -7,7 +7,9 @@ import {
   ReviewSnapshot, snapshotIsCurrent, stagedFileCount, validBase, validBranchName,
 } from "./git";
 import { localize } from "./locale";
-import { chooseRepository, commitInput } from "./scm";
+import { chooseRepository, commitInput, watchRepositoryHead } from "./scm";
+import { assistantPrompt } from "./assistant-prompt";
+import { createReviewView, copyPromptCommand, reviewViewId } from "./review-view";
 import { composeCommit, describeChange, draftPr, evaluate, Finding, suggestBranch } from "./workflow";
 
 const prefix = "gitWorkflowKit.";
@@ -32,6 +34,12 @@ export function activate(context: vscode.ExtensionContext): void {
   const diagnostics = new Map<string, vscode.Uri[]>();
   const jobs = new Map<string, AbortController>();
   const drafts = new Set<string>();
+  const portuguese = vscode.env.language.toLowerCase() === "pt-br";
+  const reviewView = createReviewView(portuguese);
+  const watches = new Map<string, vscode.Disposable>();
+  context.subscriptions.push(reviewView.changed, vscode.window.registerTreeDataProvider(reviewViewId, reviewView.provider), {
+    dispose: () => watches.forEach(watch => watch.dispose()),
+  });
   context.subscriptions.push(problems, output, {
     dispose: () => jobs.forEach(job => job.abort()),
   });
@@ -125,8 +133,8 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   }
 
-  async function preparePr(commandContext: unknown, chooseBase: boolean): Promise<void> {
-    const root = await getRoot(commandContext);
+  async function preparePr(commandContext: unknown, chooseBase: boolean, background?: { root: string; base: string }): Promise<void> {
+    const root = background?.root ?? await getRoot(commandContext);
     if (!root) return;
     jobs.get(root)?.abort();
     const job = new AbortController();
@@ -137,11 +145,12 @@ export function activate(context: vscode.ExtensionContext): void {
       const config = await configuration(root);
       const branch = await currentBranch(root, job.signal);
       if (!await validBase(root, "HEAD")) throw new GitError("noHead", t("noHead"));
-      const base = chooseBase ? await pickBase(root, branch)
-        : config.base ?? await defaultBase(root, branch) ?? await pickBase(root, branch);
+      const base = background?.base ?? (chooseBase ? await pickBase(root, branch)
+        : config.base ?? await defaultBase(root, branch) ?? await pickBase(root, branch));
       if (!base || job.signal.aborted) return;
       await vscode.window.withProgress({
-        location: vscode.ProgressLocation.Notification, title: t("compare"), cancellable: true,
+        location: background ? vscode.ProgressLocation.Window : vscode.ProgressLocation.Notification,
+        title: t("compare"), cancellable: !background,
       }, async (_progress, token) => {
         const cancel = token.onCancellationRequested(() => job.abort());
         if (token.isCancellationRequested) job.abort();
@@ -164,7 +173,7 @@ export function activate(context: vscode.ExtensionContext): void {
             changes: snapshot.changes, checklist, template: template || undefined,
             preflight: { baseSha: snapshot.baseSha, headSha: snapshot.headSha, findings },
           }, labels);
-          const document = await vscode.workspace.openTextDocument({ language: "markdown", content });
+          const document = background ? undefined : await vscode.workspace.openTextDocument({ language: "markdown", content });
           if (job.signal.aborted) return;
           const found = publish(root, locations);
           output.appendLine(t("snapshot", root, base, snapshot.baseSha, snapshot.headSha, snapshot.mergeBase));
@@ -182,8 +191,20 @@ export function activate(context: vscode.ExtensionContext): void {
             for (const item of checklist) output.appendLine(`[ ] ${item}`);
           }
           output.appendLine("");
+          reviewView.update({ root, snapshot, findings, checklist, draft: document?.uri });
+          if (!document) return;
           drafts.add(document.uri.toString());
           await vscode.window.showTextDocument(document, { preview: false });
+          watches.get(root)?.dispose();
+          const watch = await watchRepositoryHead(root, () => {
+            const enabled = vscode.workspace.getConfiguration("gitWorkflowKit", vscode.Uri.file(root)).get("autoRefresh", false);
+            if (!enabled) return;
+            void preparePr(undefined, false, { root, base }).catch(error => {
+              if (!(error instanceof Error) || error.name !== "AbortError") output.appendLine(String(error));
+            });
+          });
+          if (watch && !job.signal.aborted) watches.set(root, watch);
+          else watch?.dispose();
           void vscode.window.showInformationMessage(t("findings", findings.length, checklist.length), t("draftCopy"), t("results")).then(async action => {
             if (action === t("draftCopy") && !document.isClosed) await copy(document.getText());
             if (action === t("results")) output.show();
@@ -308,7 +329,37 @@ export function activate(context: vscode.ExtensionContext): void {
     await copy(document.getText());
   });
   context.subscriptions.push(
-    vscode.workspace.onDidCloseTextDocument(doc => drafts.delete(doc.uri.toString())),
+    vscode.commands.registerCommand(copyPromptCommand, async (finding: Finding) => {
+      if (!vscode.workspace.isTrusted || !finding || typeof finding.id !== "string" || typeof finding.message !== "string") return;
+      await vscode.env.clipboard.writeText(assistantPrompt(finding, portuguese));
+      const openChat = portuguese ? "Abrir Chat" : "Open Chat";
+      const message = portuguese
+        ? "Prompt copiado. Cole no chat do seu assistente e revise antes de enviar."
+        : "Prompt copied. Paste it into your assistant’s chat and review it before sending.";
+      const hasChat = (await vscode.commands.getCommands()).includes("workbench.action.chat.open");
+      const action = await vscode.window.showInformationMessage(message, ...(hasChat ? [openChat] : []));
+      if (action === openChat) await vscode.commands.executeCommand("workbench.action.chat.open");
+    }),
+    vscode.languages.registerCodeActionsProvider({ scheme: "file" }, {
+      provideCodeActions(document, _range, actionContext) {
+        return actionContext.diagnostics.filter(issue => issue.source === "Git Workflow Kit").map(issue => {
+          const title = portuguese ? "Copiar prompt para IA" : "Copy AI Prompt";
+          const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+          const file = vscode.workspace.asRelativePath(document.uri, false);
+          const finding: Finding = {
+            id: String(issue.code ?? "preflight"), message: issue.message, severity: "warning",
+            evidence: { status: "M", path: file === document.uri.fsPath ? document.uri.path.split("/").at(-1) ?? file : file },
+          };
+          action.diagnostics = [issue];
+          action.command = { command: copyPromptCommand, title, arguments: [finding] };
+          return action;
+        });
+      },
+    }, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
+    vscode.workspace.onDidCloseTextDocument(doc => {
+      drafts.delete(doc.uri.toString());
+      reviewView.closeDraft(doc.uri);
+    }),
     vscode.workspace.onDidChangeTextDocument(event => {
       if (event.contentChanges.length) problems.delete(event.document.uri);
     }),
