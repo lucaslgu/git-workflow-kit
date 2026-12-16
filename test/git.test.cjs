@@ -47,7 +47,10 @@ test('preflight evaluates merge-base to pinned HEAD and excludes partial staging
   await writeFile(join(root, 'staged.txt'), 'index\n');
   run('add', 'staged.txt');
   await writeFile(join(root, 'staged.txt'), 'index and local\n');
-  assert.equal(realpathSync(await git.repoRoot(join(root, 'src'))), root);
+  assert.equal(
+    realpathSync.native(await git.repoRoot(join(root, 'src'))),
+    realpathSync.native(root)
+  );
   assert.equal(await git.defaultBase(root, 'fix/review'), 'origin/main');
   const snapshot = await git.readReview(root, 'main');
   assert.equal(snapshot.baseSha, base);
