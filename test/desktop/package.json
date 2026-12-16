@@ -1,0 +1,7 @@
+{
+  "name": "gwk-smoke-harness",
+  "displayName": "Git Workflow Kit smoke harness",
+  "publisher": "local-tests",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.90.0" }
+}
