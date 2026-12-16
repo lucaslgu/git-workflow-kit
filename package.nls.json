@@ -1,0 +1,9 @@
+{
+  "extension.description": "Check branch changes against repository rules and prepare pull requests and commits locally.",
+  "command.preparePr": "Prepare Pull Request",
+  "command.chooseBase": "Prepare Pull Request with a Different Base",
+  "command.prepareCommit": "Prepare Commit",
+  "command.suggestBranch": "Suggest Branch Name",
+  "command.createConfig": "Create Example Configuration",
+  "command.copyPrDraft": "Copy Pull Request Draft"
+}

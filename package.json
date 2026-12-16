@@ -1,0 +1,102 @@
+{
+  "name": "git-workflow-kit",
+  "displayName": "Git Workflow Kit",
+  "description": "%extension.description%",
+  "version": "0.1.0",
+  "publisher": "lucaslgu",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "pull request",
+    "preflight",
+    "commit",
+    "workflow"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "gitWorkflowKit.preparePr",
+        "title": "%command.preparePr%",
+        "category": "Git Workflow Kit",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "gitWorkflowKit.preparePrWithBase",
+        "title": "%command.chooseBase%",
+        "category": "Git Workflow Kit"
+      },
+      {
+        "command": "gitWorkflowKit.prepareCommit",
+        "title": "%command.prepareCommit%",
+        "category": "Git Workflow Kit"
+      },
+      {
+        "command": "gitWorkflowKit.suggestBranch",
+        "title": "%command.suggestBranch%",
+        "category": "Git Workflow Kit"
+      },
+      {
+        "command": "gitWorkflowKit.createConfig",
+        "title": "%command.createConfig%",
+        "category": "Git Workflow Kit"
+      },
+      {
+        "command": "gitWorkflowKit.copyPrDraft",
+        "title": "%command.copyPrDraft%",
+        "category": "Git Workflow Kit"
+      }
+    ],
+    "menus": {
+      "scm/title": [
+        {
+          "command": "gitWorkflowKit.preparePr",
+          "when": "scmProvider == git && isWorkspaceTrusted",
+          "group": "navigation@15"
+        },
+        {
+          "command": "gitWorkflowKit.prepareCommit",
+          "when": "scmProvider == git && isWorkspaceTrusted",
+          "group": "gitWorkflowKit@1"
+        },
+        {
+          "command": "gitWorkflowKit.suggestBranch",
+          "when": "scmProvider == git && isWorkspaceTrusted",
+          "group": "gitWorkflowKit@2"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "npm run build && node --test test/core.test.cjs test/git.test.cjs test/editor.test.cjs",
+    "vscode:prepublish": "npm run build",
+    "package:vsix": "vsce package --allow-missing-repository"
+  },
+  "dependencies": {
+    "minimatch": "^11.0.13",
+    "yaml": "^2.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.6.0",
+    "typescript": "^5.9.3"
+  }
+}

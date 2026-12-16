@@ -1,0 +1,9 @@
+.git/**
+.specs/**
+.gitignore
+.vscodeignore
+src/**
+test/**
+examples/**
+tsconfig.json
+package-lock.json

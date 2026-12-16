@@ -1,0 +1,9 @@
+{
+  "extension.description": "Valide mudanças da branch pelas regras do repositório e prepare pull requests e commits localmente.",
+  "command.preparePr": "Preparar PR",
+  "command.chooseBase": "Preparar PR com Outra Base",
+  "command.prepareCommit": "Preparar Commit",
+  "command.suggestBranch": "Sugerir Nome de Branch",
+  "command.createConfig": "Criar Configuração de Exemplo",
+  "command.copyPrDraft": "Copiar Rascunho do PR"
+}
