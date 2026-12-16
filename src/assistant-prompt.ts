@@ -1,5 +1,14 @@
 import type { Finding } from "./workflow";
 
+export const copyPromptCommand = "gitWorkflowKit.copyFindingPrompt";
+export const reviewPromptCommand = "gitWorkflowKit.reviewFindingPrompt";
+
+export function promptActionLabels(portuguese: boolean) {
+  return portuguese
+    ? { copy: "Copiar prompt para IA", review: "Revisar prompt no Chat" }
+    : { copy: "Copy AI Prompt", review: "Review Prompt in Chat" };
+}
+
 export function assistantPrompt(finding: Finding, portuguese: boolean): string {
   const [request, rule, findingLabel, evidence, instructions] = portuguese
     ? [

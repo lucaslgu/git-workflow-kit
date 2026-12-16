@@ -45,7 +45,7 @@ function editor(roots) {
       delete: uri => problems.delete(uri.fsPath),
     }) },
     commands: {
-      getCommands: async () => [],
+      getCommands: async () => [...commands.keys()],
       registerCommand(id, action) { commands.set(id, action); return disposables(); },
       executeCommand: async (id, ...args) => commands.get(id)(...args),
     },
@@ -137,12 +137,29 @@ rules:
   const actions = mock.providers.code.provideCodeActions(await mock.vscode.workspace.openTextDocument(Uri.file(file)), undefined, {
     diagnostics: [problems[0], { source: 'TypeScript', message: 'unrelated issue' }],
   });
-  assert.equal(actions.length, 1);
-  assert.equal(actions[0].title, 'Copy AI Prompt');
-  await mock.commands.get(actions[0].command.command)(...actions[0].command.arguments);
+  assert.deepEqual(actions.map(action => action.title), ['Review Prompt in Chat', 'Copy AI Prompt']);
+  const [review, copy] = actions;
+  await mock.commands.get(copy.command.command)(...copy.command.arguments);
   assert.match(mock.copies.at(-1), /Rule: docs/);
   assert.match(mock.copies.at(-1), /File: "src\/example.txt"/);
   assert.doesNotMatch(mock.copies.at(-1), /old\nnew|unrelated issue/);
+  const expectedPrompt = mock.copies.at(-1);
+  const chatCalls = [];
+  mock.commands.set('workbench.action.chat.open', async (...args) => { chatCalls.push(args); });
+  const findingItem = mock.providers.tree.getChildren().find(item => item.label === 'Update the docs.');
+  assert.equal(findingItem.command.command, review.command.command);
+  await mock.commands.get(review.command.command)(...review.command.arguments);
+  assert.deepEqual(chatCalls, [[{ query: expectedPrompt, isPartialQuery: true }]]);
+  assert.equal(mock.copies.length, 1);
+  mock.commands.set('workbench.action.chat.open', async () => { throw Error('Disabled'); });
+  await mock.commands.get(review.command.command)(...review.command.arguments);
+  assert.match(mock.messages.at(-1), /Chat is unavailable/);
+  assert.equal(mock.copies.length, 2);
+  mock.commands.delete('workbench.action.chat.open');
+  await mock.commands.get(review.command.command)(...review.command.arguments);
+  assert.equal(mock.copies.length, 3);
+  assert.equal(mock.copies.at(-1), expectedPrompt);
+
   assert.ok(mock.providers.tree.getChildren().some(item => item.label === '1 findings · 1 checklist items'));
 
   assert.deepEqual(problems[0].range.start, { line: 1, character: 0 });

@@ -8,8 +8,8 @@ import {
 } from "./git";
 import { localize } from "./locale";
 import { chooseRepository, commitInput, watchRepositoryHead } from "./scm";
-import { assistantPrompt } from "./assistant-prompt";
-import { createReviewView, copyPromptCommand, reviewViewId } from "./review-view";
+import { assistantPrompt, copyPromptCommand, promptActionLabels, reviewPromptCommand } from "./assistant-prompt";
+import { createReviewView, reviewViewId } from "./review-view";
 import { composeCommit, describeChange, draftPr, evaluate, Finding, suggestBranch } from "./workflow";
 
 const prefix = "gitWorkflowKit.";
@@ -328,31 +328,55 @@ export function activate(context: vscode.ExtensionContext): void {
     if (!document || !drafts.has(document.uri.toString())) throw new Error(t("noDraft"));
     await copy(document.getText());
   });
-  context.subscriptions.push(
-    vscode.commands.registerCommand(copyPromptCommand, async (finding: Finding) => {
-      if (!vscode.workspace.isTrusted || !finding || typeof finding.id !== "string" || typeof finding.message !== "string") return;
-      await vscode.env.clipboard.writeText(assistantPrompt(finding, portuguese));
-      const openChat = portuguese ? "Abrir Chat" : "Open Chat";
-      const message = portuguese
+  const promptLabels = promptActionLabels(portuguese);
+  const openChatCommand = "workbench.action.chat.open";
+
+  async function handleFindingPrompt(finding: Finding, openInChat: boolean): Promise<void> {
+    if (!vscode.workspace.isTrusted || !finding || typeof finding.id !== "string" || typeof finding.message !== "string") return;
+    const query = assistantPrompt(finding, portuguese);
+    if (openInChat) {
+      try {
+        if ((await vscode.commands.getCommands()).includes(openChatCommand)) {
+          // A plain string or a query without this flag submits the message.
+          await vscode.commands.executeCommand(openChatCommand, { query, isPartialQuery: true });
+          return;
+        }
+      } catch {
+        // Older builds or disabled chat can reject the command.
+      }
+    }
+
+    await vscode.env.clipboard.writeText(query);
+    const message = openInChat
+      ? portuguese
+        ? "Chat integrado indisponível. Prompt copiado para colar no seu assistente."
+        : "Integrated Chat is unavailable. The prompt was copied for you to paste into your assistant."
+      : portuguese
         ? "Prompt copiado. Cole no chat do seu assistente e revise antes de enviar."
         : "Prompt copied. Paste it into your assistant’s chat and review it before sending.";
-      const hasChat = (await vscode.commands.getCommands()).includes("workbench.action.chat.open");
-      const action = await vscode.window.showInformationMessage(message, ...(hasChat ? [openChat] : []));
-      if (action === openChat) await vscode.commands.executeCommand("workbench.action.chat.open");
-    }),
+    void vscode.window.showInformationMessage(message);
+  }
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(reviewPromptCommand, (finding: Finding) => handleFindingPrompt(finding, true)),
+    vscode.commands.registerCommand(copyPromptCommand, (finding: Finding) => handleFindingPrompt(finding, false)),
     vscode.languages.registerCodeActionsProvider({ scheme: "file" }, {
       provideCodeActions(document, _range, actionContext) {
-        return actionContext.diagnostics.filter(issue => issue.source === "Git Workflow Kit").map(issue => {
-          const title = portuguese ? "Copiar prompt para IA" : "Copy AI Prompt";
-          const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+        return actionContext.diagnostics.filter(issue => issue.source === "Git Workflow Kit").flatMap(issue => {
           const file = vscode.workspace.asRelativePath(document.uri, false);
           const finding: Finding = {
             id: String(issue.code ?? "preflight"), message: issue.message, severity: "warning",
             evidence: { status: "M", path: file === document.uri.fsPath ? document.uri.path.split("/").at(-1) ?? file : file },
           };
-          action.diagnostics = [issue];
-          action.command = { command: copyPromptCommand, title, arguments: [finding] };
-          return action;
+          return [
+            { command: reviewPromptCommand, title: promptLabels.review },
+            { command: copyPromptCommand, title: promptLabels.copy },
+          ].map(command => {
+            const action = new vscode.CodeAction(command.title, vscode.CodeActionKind.QuickFix);
+            action.diagnostics = [issue];
+            action.command = { ...command, arguments: [finding] };
+            return action;
+          });
         });
       },
     }, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),

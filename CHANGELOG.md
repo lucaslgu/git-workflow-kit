@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Open a finding as an unsent draft in the integrated VS Code Chat.
+- Keep the clipboard action available for assistants with their own panels.
+
 ## 0.2.0
 
 - Add a Source Control review view and AI prompt quick fixes.

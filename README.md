@@ -100,10 +100,15 @@ The view shows the source branch, base, changed file count, findings and
 checklist. Select the summary to open **Problems** or the draft row to open
 the editable Markdown.
 
-Choose **Copy AI Prompt** from the warning's Quick Fix menu, or select the
-finding in the review view. Paste the prompt into your assistant in VS Code
-and review it before sending. The extension copies the rule, finding text and
-repository-relative file. It offers to open the built-in Chat when available.
+Select a finding in **Pull Request Review** or choose **Review Prompt in
+Chat** from its Quick Fix menu. In the integrated VS Code Chat, the rule,
+finding text and repository-relative file appear as a draft. Review the
+text and send it yourself. The action fills the current chat input, so
+save or send an existing draft first.
+
+Choose **Copy AI Prompt** to use a separate assistant panel. The extension
+also copies the prompt if the integrated Chat command is missing or fails.
+If the integrated view opens a setup screen, use the copy action.
 
 Enable **Git Workflow Kit: Auto Refresh** to update findings in the background
 after committing or switching branches. Run **Prepare Pull Request** once to

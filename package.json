@@ -2,7 +2,7 @@
   "name": "git-workflow-kit",
   "displayName": "Git Workflow Kit",
   "description": "%extension.description%",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "lucaslgu",
   "license": "MIT",
   "engines": {

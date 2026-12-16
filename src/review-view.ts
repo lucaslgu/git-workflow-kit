@@ -2,9 +2,9 @@ import * as vscode from "vscode";
 import { basename } from "node:path";
 import type { ReviewSnapshot } from "./git";
 import type { Finding } from "./workflow";
+import { promptActionLabels, reviewPromptCommand } from "./assistant-prompt";
 
 export const reviewViewId = "gitWorkflowKit.review";
-export const copyPromptCommand = "gitWorkflowKit.copyFindingPrompt";
 
 export interface Review {
   root: string;
@@ -17,6 +17,7 @@ export interface Review {
 export function createReviewView(portuguese: boolean) {
   const changed = new vscode.EventEmitter<void>();
   const reviews = new Map<string, Review>();
+  const promptLabels = promptActionLabels(portuguese);
   const provider: vscode.TreeDataProvider<vscode.TreeItem> = {
     onDidChangeTreeData: changed.event,
     getChildren: () => Array.from(reviews.values()).reverse().flatMap(review => {
@@ -42,9 +43,9 @@ export function createReviewView(portuguese: boolean) {
       const items = findings.map(finding => {
         const item = new vscode.TreeItem(finding.message);
         item.description = finding.evidence?.path ?? finding.id;
-        item.tooltip = label("Copy prompt for your AI assistant", "Copiar prompt para seu assistente de IA");
+        item.tooltip = promptLabels.review;
         item.iconPath = new vscode.ThemeIcon(finding.severity === "info" ? "info" : finding.severity);
-        item.command = command(label("Copy AI Prompt", "Copiar prompt para IA"), copyPromptCommand, finding);
+        item.command = command(promptLabels.review, reviewPromptCommand, finding);
         return item;
       });
       const checks = checklist.map(text => {
