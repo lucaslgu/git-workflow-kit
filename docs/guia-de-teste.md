@@ -19,6 +19,8 @@
 3. Cole o texto no chat do assistente que você usa, revise e envie pelo chat.
    **Abrir Chat** aparece quando o VS Code oferece o comando correspondente.
 
+![Aviso na linha 2 de customers.ts com a lâmpada de Correção Rápida](prompt-de-ia.png)
+
 ## Testar a atualização automática
 
 1. Ative **Git Workflow Kit: Auto Refresh** nas configurações do workspace.
